@@ -1,0 +1,9 @@
+# Dépendances Node.js (se réinstallent avec npm install)
+back-end/node_modules/
+
+# Fichier d'environnement (mots de passe / secrets)
+back-end/.env
+
+# Fichiers temporaires / système
+.DS_Store
+Thumbs.db

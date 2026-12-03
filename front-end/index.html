@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestion des Produits</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ccc; padding: 10px; text-align: left; vertical-align: middle; }
+        th { background-color: #f4f4f4; }
+        img { width: 60px; height: auto; display: block; }
+        .section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; background: #fafafa; }
+        .hidden { display: none; }
+        button { cursor: pointer; padding: 5px 10px; margin: 2px; }
+    </style>
+</head>
+<body>
+
+    <h1>Gestion des Produits</h1>
+
+   
+    <button onclick="listerProduit()">Lister les produits</button>
+
+    <!-- Zone du formulaire pour Nouveau Produit -->
+    <div id="zoneNouveauProduit" class="section">
+        <h2>Ajouter un nouveau produit</h2>
+        <label>Description :</label><br>
+        <input type="text" id="txtDescriptionN"><br><br>
+
+        <label>Image (nom du fichier) :</label><br>
+        <input type="text" id="txtImageN"><br><br>
+
+        <label>Prix :</label><br>
+        <input type="number" id="txtPrixN" step="0.01"><br><br>
+
+        <label>Détails :</label><br>
+        <textarea id="txtDetailN"></textarea><br><br>
+
+        <button onclick="enregistrer()">Enregistrer le produit</button>
+    </div>
+
+    <div id="zoneModificationProduit" class="section hidden">
+        <h2>Modifier le produit (ID: <span id="txtIdM"></span>)</h2>
+        <input type="hidden" id="txtIdMHidden">
+        
+        <label>Description :</label><br>
+        <input type="text" id="txtDescriptionM"><br><br>
+
+        <label>Image (nom du fichier) :</label><br>
+        <input type="text" id="txtImageM"><br><br>
+
+        <label>Prix :</label><br>
+        <input type="number" id="txtPrixM" step="0.01"><br><br>
+
+        <label>Détails :</label><br>
+        <textarea id="txtDetailM"></textarea><br><br>
+
+        <button onclick="enregistrerModification()">Sauvegarder les modifications</button>
+        <button onclick="annulerModification()">Annuler</button>
+    </div>
+
+   
+    <div id="zoneListeProduit" class="section">
+        <h2>Liste des Produits</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Description</th>
+                    <th>Image</th>
+                    <th>Prix</th>
+                    <th>Détails</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="idCorpsTableau"></tbody>
+        </table>
+    </div>
+
+ 
+    <script>
+       
+        window.onload = function() {
+            listerProduit();
+        };
+
+        function listerProduit() {
+            const corpsTableau = document.getElementById("idCorpsTableau");
+            corpsTableau.innerHTML = ""; 
+
+            fetch("http://localhost:3000/api/getProducts")
+                .then(response => {
+                    if (!response.ok) throw new Error("Erreur réseau");
+                    return response.json();
+                })
+                .then(data => {
+                    data.forEach(produit => {
+                        const ligne = document.createElement("tr");
+                        ligne.innerHTML = `
+                            <td>${produit.id}</td>
+                            <td>${produit.description}</td>
+                            <td><img src="images/${produit.image}" alt="Image" onerror="this.src='https://via.placeholder.com/60'" /></td>
+                            <td>${produit.prix} $</td>
+                            <td>${produit.details}</td>
+                            <td>
+                                <button onclick="preparerModification(${produit.id}, '${produit.description.replace(/'/g, "\\'")}', '${produit.image}', ${produit.prix}, '${produit.details.replace(/'/g, "\\'")}')" style="background-color: green; border:none; border-radius:3px;">Modifier</button>
+                                <button onclick="supprimerProduit(${produit.id})" style="background-color: #dc3545; color:white; border:none; border-radius:3px;">Supprimer</button>
+                            </td>
+                        `;
+                        corpsTableau.appendChild(ligne);
+                    });
+                })
+                .catch(error => {
+                    alert("Erreur lors de la récupération : " + error);
+                });
+        }
+
+        function enregistrer() {
+            const description = document.getElementById("txtDescriptionN").value;
+            const image = document.getElementById("txtImageN").value;
+            const prix = parseFloat(document.getElementById("txtPrixN").value);
+            const details = document.getElementById("txtDetailN").value;
+
+            const nouveauProduit = { description, image, prix, details };
+
+            fetch("http://localhost:3000/api/createProduct", {
+                method: "POST",
+                headers: { "Content-Type": "application/json; charset=utf-8" },
+                body: JSON.stringify(nouveauProduit)
+            })
+            .then(response => {
+                if (!response.ok) throw new Error("Impossible d'ajouter le produit");
+                return response.text();
+            })
+            .then(result => {
+                alert(result);
+                document.getElementById("txtDescriptionN").value = "";
+                document.getElementById("txtImageN").value = "";
+                document.getElementById("txtPrixN").value = "";
+                document.getElementById("txtDetailN").value = "";
+                listerProduit();
+            })
+            .catch(error => { alert("Erreur : " + error.message); });
+        }
+
+     
+        function preparerModification(id, description, image, prix, details) {
+            document.getElementById("zoneModificationProduit").classList.remove("hidden");
+            document.getElementById("txtIdM").innerText = id;
+            document.getElementById("txtIdMHidden").value = id;
+            document.getElementById("txtDescriptionM").value = description;
+            document.getElementById("txtImageM").value = image;
+            document.getElementById("txtPrixM").value = prix;
+            document.getElementById("txtDetailM").value = details;
+            
+           
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function annulerModification() {
+            document.getElementById("zoneModificationProduit").classList.add("hidden");
+        }
+
+    
+        function enregistrerModification() {
+            const id = document.getElementById("txtIdMHidden").value;
+            const description = document.getElementById("txtDescriptionM").value;
+            const image = document.getElementById("txtImageM").value;
+            const prix = parseFloat(document.getElementById("txtPrixM").value);
+            const details = document.getElementById("txtDetailM").value;
+
+            const produitModifie = { description, image, prix, details };
+
+            fetch(`http://localhost:3000/api/updateProduct/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json; charset=utf-8" },
+                body: JSON.stringify(produitModifie)
+            })
+            .then(response => {
+                if (!response.ok) throw new Error("Impossible de modifier le produit");
+                return response.text();
+            })
+            .then(result => {
+                alert(result);
+                document.getElementById("zoneModificationProduit").classList.add("hidden");
+                listerProduit();
+            })
+            .catch(error => { alert("Erreur : " + error.message); });
+        }
+
+
+        function supprimerProduit(id) {
+            if (confirm("Voulez-vous vraiment supprimer ce produit ?")) {
+                fetch(`http://localhost:3000/api/deleteProduct/${id}`, {
+                    method: "DELETE"
+                })
+                .then(response => {
+                    if (!response.ok) throw new Error("Impossible de supprimer le produit");
+                    return response.text();
+                })
+                .then(result => {
+                    alert(result);
+                    listerProduit(); // Rafraîchir la liste
+                })
+                .catch(error => { alert("Erreur : " + error.message); });
+            }
+        }
+    </script>
+</body>
+</html>
